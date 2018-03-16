@@ -38,6 +38,17 @@ public:
 	static uint8_t get_cs();
 	static void set_cs();
 	static void clear_cs();
+	
+	static void set_drv1();
+	static void clear_drv1();
+	
+	static void set_drv2();
+	static void clear_drv2();
+	
+	static void set_drv3();
+	static void clear_drv3();
+	
+	static uint8_t get_counter_active();
 
 	static void set_r1();
 	static void clear_r1();

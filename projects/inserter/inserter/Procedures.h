@@ -32,6 +32,8 @@ void handle_decr_button();
 void handle_insert_button();
 void handle_belt_button();
 void handle_usart_command();
+void handle_inspection_drivers();
+void handle_inspection_events_queue();
 void transmit_scheduled_usart_byte(uint8_t q_it);
 void start_stop_handling();
 void determine_machine_state();

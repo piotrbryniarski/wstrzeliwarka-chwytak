@@ -90,18 +90,21 @@ int main(void)
 	fram.write_reboot_log_entry();		
 	
 	startup_procedure();
-	handle_entering_service_mode();					
+	handle_entering_service_mode();
+	update_expander_inputs();
 	
     while (1) 
     {			
-		fram.write_counters();		
+		fram.write_counters();
 		
 		handle_keyboard();
 		update_current_time();				
 		update_expander_inputs();				
 		handle_decr_button();		
 		handle_belt_button();		
-		handle_insert_button();				
+		handle_insert_button();
+		handle_inspection_drivers();
+		handle_inspection_events_queue();			
 		handle_usart_command();						
 		start_stop_handling();		
 		determine_machine_state();				

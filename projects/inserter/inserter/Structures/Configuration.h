@@ -23,6 +23,7 @@ struct Configuration
 	uint16_t belt_len;
 	uint32_t packet_size;
 	uint8_t  reboot_ignored_pulses; // amount of pulses ignored after reboot
+	uint16_t marking_time;			// time of inspection leds light
 	
 	// service parameters
 	

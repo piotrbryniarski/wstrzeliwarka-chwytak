@@ -24,7 +24,7 @@ void GPIO::init_data_directions()
 	DDRB = 1<<DDB0 | 1<<DDB1 | 1<<DDB2 | 1<<DDB3 | 1<<DDB4 | 1<<DDB5 | 1<<DDB7;
 	DDRA = 1<<DDA1 | 1<<DDA4 | 1<<DDA5 | 1<<DDA6 | 1<<DDA7;
 	DDRD = 1<<DDD1 | 1<<DDD3;	
-	DDRC = 1 << DDC3;	
+	DDRC = 1<<DDC2 | 1<<DDC3 | 1<<DDC4;	
 }
 void GPIO::init_outputs_to_default()
 {
@@ -32,13 +32,16 @@ void GPIO::init_outputs_to_default()
 	GPIO::set_gnd24();
 	GPIO::clear_motor();
 	GPIO::clear_cutter();
-	GPIO::set_cs();		
+	GPIO::set_cs();
 	
-	PORTC |= 1 << PORTC3;
+	GPIO::clear_drv1();
+	GPIO::clear_drv2();
+	GPIO::clear_drv3();
 }
 void GPIO::init_pullups()
 {
 	PORTA = 1<<PORTA0;	
+	PORTC = 1<<PORTC5;
 }
 
 void GPIO::init_io_interrupts()
@@ -141,6 +144,44 @@ void GPIO::set_cs()
 void GPIO::clear_cs()
 {
 	PORTB &= ~(1<<PORTB4);
+}
+
+void GPIO::set_drv1()
+{
+	PORTC |= 1<<PORTC2;
+}
+void GPIO::clear_drv1()
+{
+	PORTC &= ~(1<<PORTC2);
+}
+
+
+void GPIO::set_drv2()
+{
+	PORTC |= 1<<PORTC4;
+}
+void GPIO::clear_drv2()
+{
+	PORTC &= ~(1<<PORTC4);
+}
+
+void GPIO::set_drv3()
+{
+	PORTC |= 1<<PORTC3;
+}
+void GPIO::clear_drv3()
+{
+	PORTC &= ~(1<<PORTC3);
+}
+
+uint8_t GPIO::get_counter_active()
+{
+	if(PINC & 1<<PORTC5)
+	{
+		return 1;
+	}
+
+	return 0;
 }
 
 void GPIO::set_r1()

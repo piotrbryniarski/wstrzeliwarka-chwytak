@@ -25,6 +25,7 @@
 #define MAX_INIT_IGNORED_PULSES_VALUE          10
 #define MAX_END_IGNORED_PULSES_VALUE           10
 #define MAX_REBOOT_IGNORED_PULSES_VALUE        100
+#define MAX_MARKING_TIME_VALUE	               2000
 
 
 #define TIME_MOD                   1000000     // maximum distinguishable amount of time [ms]

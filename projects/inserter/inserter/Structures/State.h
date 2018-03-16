@@ -26,6 +26,7 @@ enum InputModes
 	IM_COUNTERS_SWAPPED_FLAG = 0x0A,
 	IM_DOUBLE_CUT_MODE_FLAG  = 0x0B,
 	IM_REBOOT_IGNORED_PULSES = 0x0C,
+	IM_MARKING_TIME			 = 0x0D,
 };
 
 enum WorkStates
@@ -34,14 +35,17 @@ enum WorkStates
 	WS_SHOOTING  = 0x01,
 	WS_BREAKING  = 0x02,
 	WS_CUTTING   = 0x03,
-	WS_RELEASING = 0x04,	
+	WS_RELEASING = 0x04,
+	WS_MARKING	 = 0x05,
 };
 
 enum ExpanderInputs
 {
-	EI_INSERT  = 0x01,
-	EI_BELT    = 0x02,
-	EI_DECR    = 0x04,	
+	EI_INSERT			= 0x01,
+	EI_BELT				= 0x02,
+	EI_DECR				= 0x04,
+	EI_COLOR_DEVIATION  = 0x10, //0x17 ?
+	EI_PULL_ERRORS		= 0x20, //0x16 ?
 };
 
 enum MachineStates
@@ -50,6 +54,16 @@ enum MachineStates
 	MS_STARTING   = 0x01,
 	MS_RUNNING    = 0x02,
 	MS_FINISHING  = 0x03,
+};
+
+enum InspectionStates
+{ // higher number <=> higher queue priority
+	IS_IDLE					 = 0x00,
+	IS_PULL_ERRORS			 = 0x01,
+	IS_COLOR_DEVIATION_UP    = 0x02,
+	IS_COLOR_DEVIATION_DOWN  = 0x03,
+	IS_COUNTER_ACTIVE_UP	 = 0x04,
+	IS_COUNTER_ACTIVE_DOWN	 = 0x05,
 };
 
 #define INVALID_INPUT_VALUE 10000000
@@ -82,10 +96,19 @@ struct State
 	uint16_t once_cut_already                : 1;
 	uint16_t counters_recently_reset         : 1;
 	
+	uint16_t current_inspection_state		 : 3;
+	uint16_t first_queued_inspection_state	 : 3;
+	uint16_t second_queued_inspection_state	 : 3;
+	uint16_t last_counter_active_state		 : 1;
+	uint16_t counter_active_state			 : 1;
+	uint16_t last_color_deviation_state		 : 1;
+	uint16_t last_pull_errors_state			 : 1;
+	
 	// time informations necessary to switch between working states
 	
 	uint32_t time_of_last_motor_starting;        // WS_SHOOTING  -> WS_BREAKING
-	uint32_t time_of_last_breaking_starting;	 // WS_BREAKING  -> WS_IDLE	
+	uint32_t time_of_last_breaking_starting;	 // WS_BREAKING  -> WS_MARKING
+	uint32_t time_of_last_marking_starting;		 // WS_MARKING   -> WS_IDLE
 	uint32_t time_of_last_belt_shooting;         // WS_IDLE      -> WS_CUTTING
 	uint8_t  pulses_counted_since_shot;          // WS_IDLE      -> WS_CUTTING
 	uint32_t time_of_last_cutting_starting;      // WS_CUTTING   -> WS_RELEASING
@@ -135,6 +158,12 @@ struct State
 		current_machine_state           = MS_IDLE;
 		once_cut_already                = 0;
 		counters_recently_reset         = 0;
+		
+		current_inspection_state		= IS_IDLE;
+		first_queued_inspection_state	= IS_IDLE;
+		second_queued_inspection_state	= IS_IDLE;
+		last_counter_active_state		= 0;
+		counter_active_state			= 0;
 				
 		time_of_last_motor_starting     = 0;
 		time_of_last_breaking_starting  = 0;

@@ -261,6 +261,20 @@ void MAX6951::green_disp_double_cut_mode_flag()
 	write_to_register(DIGIT_6_P1, 0b10101010);
 	write_to_register(DIGIT_7, 0b00001000);
 }
+void MAX6951::green_disp_marking_time()
+{
+	write_to_register(DIGIT_4_P0, 0b10011000);
+	write_to_register(DIGIT_4_P1, 0b10000000);
+	
+	write_to_register(DIGIT_5_P0, 0b00001100);
+	write_to_register(DIGIT_5_P1, 0b00000000);
+	
+	write_to_register(DIGIT_6_P0, 0b10011000);
+	write_to_register(DIGIT_6_P1, 0b10000000);
+	
+	write_to_register(DIGIT_7_P0, 0b00001100);
+	write_to_register(DIGIT_7_P1, 0b00000000);
+}
 void MAX6951::green_disp_counters_swapped()
 {
 	write_to_register(DIGIT_4_P0, 0b01111110);		
@@ -417,9 +431,18 @@ void MAX6951::disp_double_cut_mode_flag()
 {
 	green_disp_double_cut_mode_flag();
 	if(context.state->temp_input_value != INVALID_INPUT_VALUE && context.state->input_mode == IM_DOUBLE_CUT_MODE_FLAG)
-		red_disp_number(context.state->temp_input_value, 1);
+	red_disp_number(context.state->temp_input_value, 1);
 	else
-		red_disp_number(context.conf->double_cut_mode_enabled, 1);
+	red_disp_number(context.conf->double_cut_mode_enabled, 1);
+}
+
+void MAX6951::disp_marking_time()
+{
+	green_disp_marking_time();
+	if(context.state->temp_input_value != INVALID_INPUT_VALUE && context.state->input_mode == IM_MARKING_TIME)
+	red_disp_number(context.state->temp_input_value, 1);
+	else
+	red_disp_number(context.conf->marking_time, 1);
 }
 
 void MAX6951::disp_input_removed_pages()

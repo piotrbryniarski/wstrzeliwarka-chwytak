@@ -1,0 +1,171 @@
+/*
+ * State.h
+ *
+ * Created: 15.05.2016 14:32:05
+ *  Author: pasia
+ */ 
+
+
+#ifndef STATE_H_
+#define STATE_H_
+
+#include "../Drivers/GPIO/Keyboard.h"
+
+enum InputModes
+{
+	IM_NONE                  = 0x00,
+	IM_DEL_TIME              = 0x01,
+	IM_BELT_LEN              = 0x02,
+	IM_PACKET_SIZE           = 0x03,
+	IM_DIGITAL_FILTER        = 0x04,
+	IM_INIT_IGNORED_PULSES   = 0x05,
+	IM_END_IGNORED_PULSES    = 0x06,	
+	IM_DECR_AMOUNT           = 0x07,
+	IM_START_STOP_FLAG       = 0x08,
+	IM_DECR_MODE_FLAG        = 0x09,
+	IM_COUNTERS_SWAPPED_FLAG = 0x0A,
+	IM_DOUBLE_CUT_MODE_FLAG  = 0x0B,
+	IM_REBOOT_IGNORED_PULSES = 0x0C,
+	IM_GRAB_DELAY_PAGES		 = 0x0D,
+};
+
+enum WorkStates
+{
+	WS_IDLE      = 0x00,
+	WS_SHOOTING  = 0x01,
+	WS_BREAKING  = 0x02,
+	WS_CUTTING   = 0x03,
+	WS_RELEASING = 0x04,
+	WS_GRAB_COLLECTING			= 0x05,
+	WS_GRAB_RELEASING		    = 0x06,
+	WS_GRAB_WAITING_FOR_RELEASE = 0x07,
+};
+
+enum ExpanderInputs
+{
+	EI_INSERT  = 0x01,
+	EI_BELT    = 0x02,
+	EI_DECR    = 0x04,	
+};
+
+enum MachineStates
+{
+	MS_IDLE       = 0x00,
+	MS_STARTING   = 0x01,
+	MS_RUNNING    = 0x02,
+	MS_FINISHING  = 0x03,
+};
+
+#define INVALID_INPUT_VALUE 10000000
+
+struct State
+{
+	// running parameters
+	
+	uint64_t total_pages;
+	uint32_t modulo_pages;
+	uint32_t removed_pages;
+	uint32_t curr_packet_removed_pages;
+	
+	uint8_t  pulses_left_to_be_ignored;
+	
+	// flags and states
+	
+	uint16_t started                         : 1; // mode of automatic shooting
+	uint16_t machine_running                 : 1;
+	uint16_t input_mode                      : 4;
+	uint16_t belt_waiting_for_cut            : 1;
+	uint16_t work_state                      : 3;
+	uint16_t last_start_button_state         : 1;
+	uint16_t pulse_detection_time_valid      : 1;
+	uint16_t packet_finished_time_valid      : 1;
+	uint16_t insert_pressed_time_valid       : 1;
+	uint16_t last_motor_starting_time_valid  : 1;
+	uint16_t nothing_else_to_print           : 1;
+	uint16_t current_machine_state           : 2;
+	uint16_t once_cut_already                : 1;
+	uint16_t counters_recently_reset         : 1;
+	
+	// time informations necessary to switch between working states
+	
+	uint32_t time_of_last_motor_starting;        // WS_SHOOTING  -> WS_BREAKING
+	uint32_t time_of_last_breaking_starting;	 // WS_BREAKING  -> WS_IDLE	
+	uint32_t time_of_last_belt_shooting;         // WS_IDLE      -> WS_CUTTING
+	uint8_t  pulses_counted_since_shot;          // WS_IDLE      -> WS_CUTTING
+	uint32_t time_of_last_grab_releasing_starting;// WS_GRAB_RELEASING -> WS_CUTTING
+	uint32_t time_of_last_cutting_starting;      // WS_CUTTING   -> WS_RELEASING
+	uint32_t time_of_last_cutting_stop;          // WS_RELEASING -> WS_IDLE
+	uint32_t last_pulse_detection_time;     // information necessary to determine if machine is running
+	uint32_t last_packet_finish_time;       // information necessary to determine if belt should be displayed
+	uint32_t last_check_of_start_time;      // information necessary to determine if start/stop button status should be checked
+	uint32_t time_of_insert_pressed;        // information necessary to provide manual shoot functionality
+	uint32_t time_of_decr_pressed;
+	uint32_t time_of_last_decr_pressed;
+	uint32_t time_of_last_usart_activity[2];	
+	
+	// variables used for keyboard input handling
+	
+	uint32_t  time_of_pressing_delete_button;	
+	uint8_t   last_key_pressed;
+	uint32_t  temp_input_value;
+	
+	// variables used for buttons handling
+	
+	uint8_t expander_inputs;
+	uint8_t last_expander_inputs;
+	
+	uint8_t pulses_ignored_since_reboot;
+	
+	State()
+	{
+		total_pages                     = 0;
+		modulo_pages                    = 0;
+		removed_pages                   = 0;
+		curr_packet_removed_pages       = 0;
+		
+		pulses_left_to_be_ignored       = 0;		
+		
+		started                         = 0;
+		machine_running                 = 0;
+		input_mode                      = 0;
+		belt_waiting_for_cut            = 0;
+		work_state                      = WS_IDLE;
+		last_start_button_state         = 1;
+		pulse_detection_time_valid      = 0;
+		packet_finished_time_valid      = 0;
+		insert_pressed_time_valid       = 0;
+		last_motor_starting_time_valid  = 0;
+		nothing_else_to_print           = 1;	
+		current_machine_state           = MS_IDLE;
+		once_cut_already                = 0;
+		counters_recently_reset         = 0;
+				
+		time_of_last_motor_starting     = 0;
+		time_of_last_breaking_starting  = 0;
+		time_of_last_belt_shooting      = 0;
+		pulses_counted_since_shot       = 0; 
+		time_of_last_cutting_starting   = 0;
+		time_of_last_cutting_stop       = 0;
+		time_of_last_grab_releasing_starting = 0;
+		
+		last_pulse_detection_time       = 0;
+		last_packet_finish_time         = 0;
+		last_check_of_start_time        = 0;	
+		time_of_insert_pressed          = 0;
+		time_of_decr_pressed            = 0;
+		time_of_last_decr_pressed       = 0;
+		
+		time_of_pressing_delete_button  = 0;
+		last_key_pressed                = K_NONE;
+		temp_input_value                = INVALID_INPUT_VALUE;		
+		
+		expander_inputs                 = 0;
+		last_expander_inputs            = 0;		
+		
+		pulses_ignored_since_reboot     = 0;
+	}
+};
+
+
+
+#endif /* STATE_H_ */

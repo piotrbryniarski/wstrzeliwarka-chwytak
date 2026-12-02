@@ -1,0 +1,14 @@
+inserter/.vs
+inserter/inserter/Debug
+inserter/inserter/Release
+
+PC_Interface/.vs
+PC_Interface/PC_Interface/bin
+PC_Interface/PC_Interface/obj
+
+bootloader/.vs
+bootloader/bootloader/Debug
+bootloader/bootloader/Release
+
+package
+package.7z

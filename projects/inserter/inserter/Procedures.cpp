@@ -12,6 +12,7 @@
 #include "Drivers/USART/USART.h"
 
 #include <avr/wdt.h> 
+#include <avr/interrupt.h>
 
 volatile Context  context;
 volatile uint32_t msec = 0;
@@ -29,6 +30,8 @@ void software_reset()
 	while(1);
 }
 
+// marking (inspection leds) disabled - errors are only shot through the queue
+/*
 void start_inspection_marking()
 {
 	context.state->time_of_last_marking_starting = msec;
@@ -61,6 +64,7 @@ void start_inspection_marking()
 		break;
 	}
 }
+*/
 
 void handle_timer0_int()
 {
@@ -83,14 +87,15 @@ void handle_timer0_int()
 			
 				GPIO::clear_motor();
 				GPIO::clear_break();
-				start_inspection_marking();
+				//start_inspection_marking();
 			}
 		break;
 		case WS_BREAKING:
 			if(time_elapsed(context.state->time_of_last_breaking_starting) > BREAKING_TIME)
 			{
-				if(context.state->current_inspection_state == IS_IDLE) context.state->work_state = WS_IDLE;
-				else context.state->work_state = WS_MARKING;
+				//if(context.state->current_inspection_state == IS_IDLE) context.state->work_state = WS_IDLE;
+				//else context.state->work_state = WS_MARKING;
+				context.state->work_state = WS_IDLE; // current_inspection_state reset in handle_inspection_events_queue
 				
 				context.state->time_of_last_belt_shooting = msec;
 				context.state->pulses_counted_since_shot  = 0; // pytanie: co jesli markujemy dluzej niz czas do odciecia? mozliwe, ze odetniemy przed koncem markowania?
@@ -105,17 +110,17 @@ void handle_timer0_int()
 				GPIO::set_gnd24();
 			}
 		break;
-		case WS_MARKING:
-			if(time_elapsed(context.state->time_of_last_marking_starting) > context.conf->marking_time)
-			{
-				context.state->current_inspection_state		= IS_IDLE;
-				context.state->work_state					= WS_IDLE;
-				
-				GPIO::clear_drv1();
-				GPIO::clear_drv2();
-				GPIO::clear_drv3();
-			}
-		break;
+		//case WS_MARKING:
+			//if(time_elapsed(context.state->time_of_last_marking_starting) > context.conf->marking_time)
+			//{
+				//context.state->current_inspection_state		= IS_IDLE;
+				//context.state->work_state					= WS_IDLE;
+				//
+				//GPIO::clear_drv1();
+				//GPIO::clear_drv2();
+				//GPIO::clear_drv3();
+			//}
+		//break;
 		case WS_CUTTING:
 			if(time_elapsed(context.state->time_of_last_cutting_starting) > CUTTING_TIME)
 			{
@@ -196,6 +201,9 @@ void handle_pcint0()
 			else
 			{
 				context.state->modulo_pages++;	
+				
+				if(context.state->error_active && context.state->pages_since_last_error < MAX_ERROR_PAGES_VALUE)
+					context.state->pages_since_last_error++;
 			}			
 			
 			context.state->total_pages++;
@@ -205,6 +213,21 @@ void handle_pcint0()
 			
 			if(context.state->modulo_pages == context.conf->packet_size)
 			{
+				// error modes - shot of normal work cycle queued (WM_MIXED) or skipped (WM_ERRORS_ONLY)
+				if(context.conf->work_mode != WM_IGNORE_ERRORS)
+				{
+					context.state->modulo_pages              = 0;
+					context.state->curr_packet_removed_pages = 0;
+					
+					if(context.conf->work_mode == WM_MIXED)
+					{
+						context.state->last_packet_finish_time    = msec;
+						context.state->packet_finished_time_valid = 1;
+						context.state->packet_finished_to_be_queued = 1; // added to queue in handle_inspection_events_queue
+					}
+					return;
+				}
+				
 				if(context.state->belt_waiting_for_cut)
 					return;
 				
@@ -286,8 +309,8 @@ void update_expander_inputs()
 {
 	context.state->last_expander_inputs = context.state->expander_inputs;
 	context.state->expander_inputs = I2C::read_register(EXPANDER_ADDR, GPIOB);
-	context.state->last_counter_active_state = context.state->counter_active_state;
-	context.state->counter_active_state = GPIO::get_counter_active();
+	//context.state->last_counter_active_state = context.state->counter_active_state;
+	//context.state->counter_active_state = GPIO::get_counter_active();
 }
 
 void handle_decr_button()
@@ -394,14 +417,15 @@ static bool trigger_shoot()
 
 void add_inspection_state_to_queue(uint16_t new_state)
 {
+	uint8_t sreg = SREG; // queue bit fields share bytes with fields modified in interrupts
+	cli();
+	
 	if(context.state->first_queued_inspection_state == IS_IDLE)
 	{
 		context.state->first_queued_inspection_state = new_state;
-		return;
 	}
-	
 	// higher state number = better
-	if(context.state->first_queued_inspection_state >= context.state->second_queued_inspection_state)
+	else if(context.state->first_queued_inspection_state >= context.state->second_queued_inspection_state)
 	{
 		if(new_state > context.state->second_queued_inspection_state)
 		{
@@ -416,42 +440,93 @@ void add_inspection_state_to_queue(uint16_t new_state)
 			context.state->second_queued_inspection_state = new_state;
 		}
 	}
+	
+	SREG = sreg;
 }
 
 void handle_inspection_drivers()
 {
-	if ( !GPIO::get_counter_active() )
-	{
-		// pull errors
-		if( !(context.state->expander_inputs & EI_PULL_ERRORS) && context.state->last_expander_inputs & EI_PULL_ERRORS)
-		{
-			add_inspection_state_to_queue(IS_PULL_ERRORS);
-		}
+	// old inspection inputs (pull errors, color deviation, counter active) disabled
+	//if ( !GPIO::get_counter_active() )
+	//{
+	//	// pull errors
+	//	if( !(context.state->expander_inputs & EI_PULL_ERRORS) && context.state->last_expander_inputs & EI_PULL_ERRORS)
+	//	{
+	//		add_inspection_state_to_queue(IS_PULL_ERRORS);
+	//	}
+	//
+	//	// color deviation
+	//	if( !(context.state->expander_inputs & EI_COLOR_DEVIATION) && context.state->last_expander_inputs & EI_COLOR_DEVIATION)
+	//	{
+	//		add_inspection_state_to_queue(IS_COLOR_DEVIATION_UP);
+	//	}
+	//	if( (context.state->expander_inputs & EI_COLOR_DEVIATION) && !(context.state->last_expander_inputs & EI_COLOR_DEVIATION))
+	//	{
+	//		add_inspection_state_to_queue(IS_COLOR_DEVIATION_DOWN);
+	//	}
+	//}
+	//
+	//// counter active
+	//if( !GPIO::get_counter_active() && context.state->last_counter_active_state)
+	//{
+	//	add_inspection_state_to_queue(IS_COUNTER_ACTIVE_UP);
+	//}
+	//if( GPIO::get_counter_active() && !context.state->last_counter_active_state)
+	//{
+	//	add_inspection_state_to_queue(IS_COUNTER_ACTIVE_DOWN);
+	//}
 	
-		// color deviation
-		if( !(context.state->expander_inputs & EI_COLOR_DEVIATION) && context.state->last_expander_inputs & EI_COLOR_DEVIATION)
-		{
-			add_inspection_state_to_queue(IS_COLOR_DEVIATION_UP);
-		}
-		if( (context.state->expander_inputs & EI_COLOR_DEVIATION) && !(context.state->last_expander_inputs & EI_COLOR_DEVIATION))
-		{
-			add_inspection_state_to_queue(IS_COLOR_DEVIATION_DOWN);
-		}
+	if(context.conf->work_mode == WM_IGNORE_ERRORS || !context.state->started)
+	{
+		context.state->error_active = 0;
+		return;
 	}
 	
-	// counter active
-	if( !GPIO::get_counter_active() && context.state->last_counter_active_state)
+	uint8_t sreg = SREG; // pages_since_last_error is modified in interrupt
+	cli();
+	
+	// error: press (DP2) or camera (DP3) signal 1 -> 0
+	if( (!(context.state->expander_inputs & EI_PRESS)  && context.state->last_expander_inputs & EI_PRESS) ||
+	    (!(context.state->expander_inputs & EI_CAMERA) && context.state->last_expander_inputs & EI_CAMERA) )
 	{
-		add_inspection_state_to_queue(IS_COUNTER_ACTIVE_UP);
+		if(!context.state->error_active)
+		{
+			context.state->error_active = 1;
+			add_inspection_state_to_queue(IS_ERROR_START);
+		}
+		
+		// error repeated within error window - window starts again
+		context.state->pages_since_last_error = 0;
 	}
-	if( GPIO::get_counter_active() && !context.state->last_counter_active_state)
+	
+	// no error within error_pages - error ends
+	if(context.state->error_active && context.state->pages_since_last_error >= context.conf->error_pages)
 	{
-		add_inspection_state_to_queue(IS_COUNTER_ACTIVE_DOWN);
+		context.state->error_active = 0;
+		add_inspection_state_to_queue(IS_ERROR_END);
 	}
+	
+	SREG = sreg;
 }
 
 void handle_inspection_events_queue()
 {
+	uint8_t sreg = SREG; // queue bit fields share bytes with fields modified in interrupts
+	cli();
+	
+	// packet finished in interrupt (WM_MIXED)
+	if(context.state->packet_finished_to_be_queued)
+	{
+		context.state->packet_finished_to_be_queued = 0;
+		add_inspection_state_to_queue(IS_PACKET_FINISHED);
+	}
+	
+	// queued shot finished (belt already cut) - next one can be shot
+	if(context.state->current_inspection_state != IS_IDLE && context.state->work_state == WS_IDLE && !context.state->belt_waiting_for_cut)
+	{
+		context.state->current_inspection_state = IS_IDLE;
+	}
+	
 	if(context.state->current_inspection_state == IS_IDLE && context.state->first_queued_inspection_state != IS_IDLE)
 	{
 		if(trigger_shoot())
@@ -461,6 +536,8 @@ void handle_inspection_events_queue()
 			context.state->second_queued_inspection_state = IS_IDLE;
 		}
 	}
+	
+	SREG = sreg;
 }
 
 void handle_belt_button()
@@ -654,6 +731,9 @@ void handle_keyboard()
 	{
 		switch(key)
 		{
+		case K_0:
+			context.state->input_mode = IM_WORK_MODE;
+		break;
 		case K_1:
 			if(context.conf->total_modulo_counters_swapped)
 				context.led->disp_modulo_pages();
@@ -685,7 +765,8 @@ void handle_keyboard()
 			context.state->input_mode = IM_REBOOT_IGNORED_PULSES;
 		break;
 		case K_9:
-			context.state->input_mode = IM_MARKING_TIME;
+			//context.state->input_mode = IM_MARKING_TIME;
+			context.state->input_mode = IM_ERROR_PAGES;
 		break;
 		case K_DELAY:
 			context.state->input_mode = IM_DEL_TIME;
@@ -836,10 +917,20 @@ void handle_keyboard()
 						break;
 					context.conf->double_cut_mode_enabled = context.state->temp_input_value;
 				break;
-				case IM_MARKING_TIME:
-					if(context.state->temp_input_value > MAX_MARKING_TIME_VALUE)
+				//case IM_MARKING_TIME:
+					//if(context.state->temp_input_value > MAX_MARKING_TIME_VALUE)
+						//break;
+					//context.conf->marking_time = context.state->temp_input_value;
+				//break;
+				case IM_ERROR_PAGES:
+					if(context.state->temp_input_value > MAX_ERROR_PAGES_VALUE || context.state->temp_input_value == 0)
 						break;
-					context.conf->marking_time = context.state->temp_input_value;
+					context.conf->error_pages = context.state->temp_input_value;
+				break;
+				case IM_WORK_MODE:
+					if(context.state->temp_input_value < MIN_WORK_MODE_VALUE || context.state->temp_input_value > MAX_WORK_MODE_VALUE)
+						break;
+					context.conf->work_mode = context.state->temp_input_value;
 				break;
 				case IM_DECR_AMOUNT:
 					if(context.state->modulo_pages < context.state->temp_input_value)
@@ -926,8 +1017,14 @@ void display()
 				case IM_DOUBLE_CUT_MODE_FLAG:
 					context.led->disp_double_cut_mode_flag();		
 				break;
-				case IM_MARKING_TIME:
-					context.led->disp_marking_time();
+				//case IM_MARKING_TIME:
+					//context.led->disp_marking_time();
+				//break;
+				case IM_ERROR_PAGES:
+					context.led->disp_error_pages(1);
+				break;
+				case IM_WORK_MODE:
+					context.led->disp_work_mode();
 				break;
 				case IM_NONE:
 					if(context.conf->total_modulo_counters_swapped)

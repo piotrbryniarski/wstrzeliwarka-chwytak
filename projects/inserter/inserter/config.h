@@ -25,7 +25,10 @@
 #define MAX_INIT_IGNORED_PULSES_VALUE          10
 #define MAX_END_IGNORED_PULSES_VALUE           10
 #define MAX_REBOOT_IGNORED_PULSES_VALUE        100
-#define MAX_MARKING_TIME_VALUE	               2000
+//#define MAX_MARKING_TIME_VALUE	               2000
+#define MIN_WORK_MODE_VALUE                    1
+#define MAX_WORK_MODE_VALUE                    3
+#define MAX_ERROR_PAGES_VALUE                  250
 
 
 #define TIME_MOD                   1000000     // maximum distinguishable amount of time [ms]
@@ -42,6 +45,7 @@
 
 #define INSERT_ACTIVE_LENGTH       20          // time of inserting ribbon during holding INSERT button
 #define INSERT_PAUSE_LENGTH        400         // time of pause between pulses of ribbon inserting during holding INSERT button
+#define DEFAULT_ERROR_PAGES        20          // default amount of pages after which error (DP2/DP3) ends
 
 // addresses
 

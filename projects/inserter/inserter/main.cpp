@@ -91,12 +91,11 @@ int main(void)
 	
 	startup_procedure();
 	handle_entering_service_mode();					
-
+	
     while (1) 
     {			
-		fram.write_counters();
+		fram.write_counters();		
 		
-		//test_grab();
 		handle_keyboard();
 		update_current_time();				
 		update_expander_inputs();				

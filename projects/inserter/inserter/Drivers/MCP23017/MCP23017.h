@@ -58,8 +58,6 @@ public:
 	void set_start_as_input();	
 	
 	void update_iodir();
-	void activate_grab();
-	void deactivate_grab();
 };
 
 

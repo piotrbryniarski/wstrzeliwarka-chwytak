@@ -261,13 +261,6 @@ void MAX6951::green_disp_double_cut_mode_flag()
 	write_to_register(DIGIT_6_P1, 0b10101010);
 	write_to_register(DIGIT_7, 0b00001000);
 }
-void MAX6951::green_disp_grab_delay()
-{
-	write_to_register(DIGIT_4, 0b00000000);
-	write_to_register(DIGIT_5, 0b10001100);
-	write_to_register(DIGIT_6, 0b11001000);
-	write_to_register(DIGIT_7, 0b11001000);
-}
 void MAX6951::green_disp_counters_swapped()
 {
 	write_to_register(DIGIT_4_P0, 0b01111110);		
@@ -420,15 +413,6 @@ void MAX6951::disp_counter_swapped_flag()
 		red_disp_number(context.conf->total_modulo_counters_swapped, 1);
 }
 
-void MAX6951::disp_grab_delay_pages()
-{
-	green_disp_grab_delay();
-	if(context.state->temp_input_value != INVALID_INPUT_VALUE && context.state->input_mode == IM_GRAB_DELAY_PAGES)
-		red_disp_number(context.state->temp_input_value, 1);
-	else
-		red_disp_number(context.conf->grab_delay_pages, 1);
-}
-
 void MAX6951::disp_double_cut_mode_flag()
 {
 	green_disp_double_cut_mode_flag();
@@ -502,12 +486,4 @@ void MAX6951::disp_belt()
 	write_to_register(DIGIT_5, 0b00001001);
 	write_to_register(DIGIT_6, 0b00001001);
 	write_to_register(DIGIT_7, 0b00011001);
-}
-
-void MAX6951::disp_grab()
-{
-	write_to_register(DIGIT_4, 0b00000000);
-	write_to_register(DIGIT_5, 0b10001100);
-	write_to_register(DIGIT_6, 0b10001000);
-	write_to_register(DIGIT_7, 0b10001000);
 }

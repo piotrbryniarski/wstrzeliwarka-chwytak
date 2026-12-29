@@ -38,7 +38,6 @@ void determine_machine_state();
 void schedule_ignoring_pulses();
 void handle_keyboard();
 void display();
-void test_grab();
 
 
 

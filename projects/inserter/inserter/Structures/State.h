@@ -26,7 +26,6 @@ enum InputModes
 	IM_COUNTERS_SWAPPED_FLAG = 0x0A,
 	IM_DOUBLE_CUT_MODE_FLAG  = 0x0B,
 	IM_REBOOT_IGNORED_PULSES = 0x0C,
-	IM_GRAB_DELAY_PAGES		 = 0x0D,
 };
 
 enum WorkStates
@@ -35,10 +34,7 @@ enum WorkStates
 	WS_SHOOTING  = 0x01,
 	WS_BREAKING  = 0x02,
 	WS_CUTTING   = 0x03,
-	WS_RELEASING = 0x04,
-	WS_GRAB_COLLECTING			= 0x05,
-	WS_GRAB_RELEASING		    = 0x06,
-	WS_GRAB_WAITING_FOR_RELEASE = 0x07,
+	WS_RELEASING = 0x04,	
 };
 
 enum ExpanderInputs
@@ -92,9 +88,9 @@ struct State
 	uint32_t time_of_last_breaking_starting;	 // WS_BREAKING  -> WS_IDLE	
 	uint32_t time_of_last_belt_shooting;         // WS_IDLE      -> WS_CUTTING
 	uint8_t  pulses_counted_since_shot;          // WS_IDLE      -> WS_CUTTING
-	uint32_t time_of_last_grab_releasing_starting;// WS_GRAB_RELEASING -> WS_CUTTING
 	uint32_t time_of_last_cutting_starting;      // WS_CUTTING   -> WS_RELEASING
 	uint32_t time_of_last_cutting_stop;          // WS_RELEASING -> WS_IDLE
+		
 	uint32_t last_pulse_detection_time;     // information necessary to determine if machine is running
 	uint32_t last_packet_finish_time;       // information necessary to determine if belt should be displayed
 	uint32_t last_check_of_start_time;      // information necessary to determine if start/stop button status should be checked
@@ -146,7 +142,6 @@ struct State
 		pulses_counted_since_shot       = 0; 
 		time_of_last_cutting_starting   = 0;
 		time_of_last_cutting_stop       = 0;
-		time_of_last_grab_releasing_starting = 0;
 		
 		last_pulse_detection_time       = 0;
 		last_packet_finish_time         = 0;

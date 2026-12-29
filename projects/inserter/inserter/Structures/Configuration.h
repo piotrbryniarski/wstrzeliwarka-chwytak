@@ -19,7 +19,6 @@ struct Configuration
 	uint8_t  decr_holding_enabled          : 1;
 	uint8_t  total_modulo_counters_swapped : 1;
 	uint8_t  double_cut_mode_enabled       : 1;
-	uint8_t  grab_delay_pages;
 	uint8_t  del_time;
 	uint16_t belt_len;
 	uint32_t packet_size;

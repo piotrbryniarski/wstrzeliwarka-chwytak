@@ -92,7 +92,6 @@ class MAX6951
 	void green_disp_start_stop_flag();
 	void green_disp_decr_mode_flag();
 	void green_disp_double_cut_mode_flag();
-	void green_disp_grab_delay();
 	void green_disp_counters_swapped();	
 	
 public:
@@ -125,14 +124,12 @@ public:
 	void disp_decr_mode_flag();
 	void disp_counter_swapped_flag();
 	void disp_double_cut_mode_flag();
-	void disp_grab_delay_pages();
 	void disp_input_removed_pages();
 	void disp_removed_pages();
 	void disp_curr_packet_removed_pages();
 	void disp_collected_packets();
 	
 	void disp_belt();
-	void disp_grab();
 };
 
 

@@ -25,8 +25,6 @@
 #define MAX_INIT_IGNORED_PULSES_VALUE          10
 #define MAX_END_IGNORED_PULSES_VALUE           10
 #define MAX_REBOOT_IGNORED_PULSES_VALUE        100
-#define MAX_GRAB_DELAY_PAGES				   25
-#define MIN_GRAB_DELAY_PAGES				   10
 
 
 #define TIME_MOD                   1000000     // maximum distinguishable amount of time [ms]
@@ -39,12 +37,10 @@
 #define BELT_DISPLAY_TIME          300         // [ms]
 #define TIME_UNTIL_AUTO_CUT        5000        // [ms]
 #define CUTTING_TIME               50          // [ms] 50      env 35
-#define GRAB_RELEASING_TIME		   100		   // [ms]
 #define RELEASING_TIME             100         // [ms] 100     env 25
 
 #define INSERT_ACTIVE_LENGTH       20          // time of inserting ribbon during holding INSERT button
 #define INSERT_PAUSE_LENGTH        400         // time of pause between pulses of ribbon inserting during holding INSERT button
-#define SHOOT_BEFORE_GRAB_RELEASE_PAGES		   5
 
 // addresses
 

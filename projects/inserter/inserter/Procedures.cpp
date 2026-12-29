@@ -40,20 +40,6 @@ void handle_timer0_int()
 	
 	switch(context.state->work_state)
 	{
-		case WS_GRAB_COLLECTING:
-			if(context.state->modulo_pages >= context.conf->grab_delay_pages - SHOOT_BEFORE_GRAB_RELEASE_PAGES)
-			{
-				context.state->work_state                     = WS_SHOOTING;
-				context.state->time_of_last_motor_starting    = msec;
-				context.state->last_motor_starting_time_valid = 1;
-				
-				if(context.state->nothing_else_to_print && context.state->input_mode == IM_NONE)
-					context.led->disp_belt();
-					
-				GPIO::clear_gnd24();
-				GPIO::set_motor();
-			}
-		break;
 		case WS_SHOOTING:
 			if((context.state->last_motor_starting_time_valid && time_elapsed(context.state->time_of_last_motor_starting) > context.conf->belt_len) ||
 			(context.state->insert_pressed_time_valid && time_elapsed(context.state->time_of_insert_pressed) > INSERT_ACTIVE_LENGTH) || (time_belt >= context.conf->belt_len)) // ZS bezpiecznik czasowy
@@ -71,10 +57,10 @@ void handle_timer0_int()
 			{
 				context.state->work_state                 = WS_IDLE;
 				context.state->time_of_last_belt_shooting = msec;
-				context.state->pulses_counted_since_shot  = 0;
-				
+				context.state->pulses_counted_since_shot  = 0;				
+			
 				if(!context.state->insert_pressed_time_valid)
-				{
+				{					
 					context.expander->set_belt_as_output();
 					context.state->belt_waiting_for_cut = 1;
 				}
@@ -86,7 +72,7 @@ void handle_timer0_int()
 		case WS_CUTTING:
 			if(time_elapsed(context.state->time_of_last_cutting_starting) > CUTTING_TIME)
 			{
-				context.state->work_state = WS_GRAB_WAITING_FOR_RELEASE;
+				context.state->work_state = WS_RELEASING;
 				context.state->time_of_last_cutting_stop = msec;
 			
 				GPIO::set_gnd24();
@@ -112,20 +98,6 @@ void handle_timer0_int()
 				}
 			}
 		break;
-		case WS_GRAB_WAITING_FOR_RELEASE:
-			if(context.state->modulo_pages >= context.conf->grab_delay_pages)
-			{
-				context.state->work_state                    = WS_GRAB_RELEASING;
-				
-				context.expander->deactivate_grab();
-			}
-		break;
-		case WS_GRAB_RELEASING:
-			if(time_elapsed(context.state->time_of_last_grab_releasing_starting) > GRAB_RELEASING_TIME)
-			{
-				context.state->work_state       = WS_IDLE;
-			}
-		break;
 		case WS_IDLE:
 			if(context.state->belt_waiting_for_cut)
 			{
@@ -139,7 +111,7 @@ void handle_timer0_int()
 					context.state->time_of_last_cutting_starting = msec;
 				
 					context.expander->set_belt_as_input();
-					
+				
 					GPIO::clear_gnd24();
 					GPIO::set_cutter();
 				}
@@ -189,22 +161,20 @@ void handle_pcint0()
 				if(context.state->belt_waiting_for_cut)
 					return;
 				
-				context.state->work_state                     = WS_GRAB_COLLECTING;
+				context.state->work_state                     = WS_SHOOTING;
 				context.state->modulo_pages                   = 0;
 				context.state->curr_packet_removed_pages      = 0;
-				
+				context.state->time_of_last_motor_starting    = msec;
+				context.state->last_motor_starting_time_valid = 1;
 				context.state->last_packet_finish_time        = msec;
 				context.state->packet_finished_time_valid     = 1;
 				context.state->insert_pressed_time_valid      = 0;
 				
-				context.expander->activate_grab();
-				//context.expander->update_iodir();
+				if(context.state->nothing_else_to_print && context.state->input_mode == IM_NONE)
+					context.led->disp_belt();
 				
-				//if(context.state->nothing_else_to_print && context.state->input_mode == IM_NONE)
-					//context.led->disp_grab();
-				
-				//GPIO::clear_gnd24();
-				//GPIO::set_motor();
+				GPIO::clear_gnd24();
+				GPIO::set_motor();
 			}
 		}
 	}	
@@ -270,14 +240,6 @@ void update_expander_inputs()
 	context.state->last_expander_inputs = context.state->expander_inputs;
 	context.state->expander_inputs = I2C::read_register(EXPANDER_ADDR, GPIOB);
 }
-
-//void test_grab()
-//{
-	//context.expander->test_grab();
-	//context.expander->set_belt_as_output();
-	//
-	//context.expander->update_iodir();
-//}
 
 void handle_decr_button()
 {
@@ -599,10 +561,7 @@ void handle_keyboard()
 			context.state->input_mode = IM_DOUBLE_CUT_MODE_FLAG;
 		break;
 		case K_8:
-		context.state->input_mode = IM_REBOOT_IGNORED_PULSES;
-		break;
-		case K_9:
-		context.state->input_mode = IM_GRAB_DELAY_PAGES;
+			context.state->input_mode = IM_REBOOT_IGNORED_PULSES;
 		break;
 		case K_DELAY:
 			context.state->input_mode = IM_DEL_TIME;
@@ -753,11 +712,6 @@ void handle_keyboard()
 						break;
 					context.conf->double_cut_mode_enabled = context.state->temp_input_value;
 				break;
-				case IM_GRAB_DELAY_PAGES:
-					if(context.state->temp_input_value > MAX_GRAB_DELAY_PAGES && context.state->temp_input_value > MIN_GRAB_DELAY_PAGES)
-						break;
-					context.conf->grab_delay_pages = context.state->temp_input_value;
-				break;
 				case IM_DECR_AMOUNT:
 					if(context.state->modulo_pages < context.state->temp_input_value)
 					{
@@ -842,9 +796,6 @@ void display()
 				break;
 				case IM_DOUBLE_CUT_MODE_FLAG:
 					context.led->disp_double_cut_mode_flag();		
-				break;
-				case IM_GRAB_DELAY_PAGES:
-					context.led->disp_grab_delay_pages();
 				break;
 				case IM_NONE:
 					if(context.conf->total_modulo_counters_swapped)

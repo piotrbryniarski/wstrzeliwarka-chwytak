@@ -55,7 +55,7 @@ uint8_t MCP23017::belt_is_output()
 
 void MCP23017::set_start_as_output()
 {
-	curr_iodir[1] &= ~(1<<3);
+	curr_iodir[1] &= ~(1<<3);	
 }
 void MCP23017::set_start_as_input()
 {
@@ -66,14 +66,4 @@ void MCP23017::update_iodir()
 {
 	I2C::write_register(addr, IODIRA, curr_iodir[0]);
 	I2C::write_register(addr, IODIRB, curr_iodir[1]);	
-}
-
-void MCP23017::activate_grab()
-{
-	curr_iodir[0] |= 1<<3;
-}
-
-void MCP23017::deactivate_grab()
-{
-	curr_iodir[0] &= ~(1<<3);
 }
